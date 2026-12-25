@@ -7,9 +7,9 @@ import signal
 import json
 import sys
 import re
-import utils
 from colorama import Fore
 from unidecode import unidecode
+import utils
 
 def banner():
     print(Fore.GREEN)
@@ -43,13 +43,18 @@ def recognize_song_from_sink(sink):
     return result.stdout
 
 def parse_songrec_results(song_data):
-    json_data = json.loads(song_data)
-    artist = json_data['track']['subtitle']
-    song = json_data['track']['title']
-    metadata = json_data['track']['sections'][0]['metadata']
-    album = metadata[0]['text'] if metadata else '-'
-    year = metadata[2]['text'] if metadata else '-'
-    label = metadata[1]['text'] if metadata else '-'
+    track = json.loads(song_data).get('track')
+    if not track:
+        print("Song not recognized")
+
+    artist = track.get('subtitle', '-')
+    song = track.get('title', '-')
+    sections = track.get('sections') or [{}]
+    metadata = sections[0].get('metadata', [])
+    album = metadata[0].get('text', '-') if len(metadata) > 0 else '-'
+    year = metadata[2].get('text', '-') if len(metadata) > 2 else '-'
+    label = metadata[1].get('text', '-') if len(metadata) > 1 else '-'
+
     return artist, song, album, year, label
 
 def find_lyrics(artist, song):
@@ -87,11 +92,11 @@ def find_lyrics(artist, song):
 
 def pretty_print(artist, song, album, year, label, lyrics=None):
     utils.clear_message()
-    print(f"{Fore.BLUE}Artist: {Fore.RESET}{artist}")
-    print(f"{Fore.BLUE}Song: {Fore.RESET}{song}")
-    print(f"{Fore.BLUE}Album: {Fore.RESET}{album}")
-    print(f"{Fore.BLUE}Year: {Fore.RESET}{year}")
-    print(f"{Fore.BLUE}Label: {Fore.RESET}{label}")
+    print(f"{Fore.BLUE}Artist:\t{Fore.RESET}{artist}")
+    print(f"{Fore.BLUE}Song:\t{Fore.RESET}{song}")
+    print(f"{Fore.BLUE}Album:\t{Fore.RESET}{album}")
+    print(f"{Fore.BLUE}Year:\t{Fore.RESET}{year}")
+    print(f"{Fore.BLUE}Label:\t{Fore.RESET}{label}")
     print()
     if lyrics:
         print(f"\t{Fore.BLUE}[ Lyrics ]{Fore.RESET}\n{lyrics}")
